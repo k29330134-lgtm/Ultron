@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>ULTRON — Personal AI</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2c;--line:#1b3550;--blue:#48baff;--muted:#9bb2c8;--text:#eaf5ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#143c60 0%,var(--bg) 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;background:#07111feF;border-bottom:1px solid var(--line);padding:14px 16px;z-index:5;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border:1px solid #3189c8;border-radius:50%;display:grid;place-items:center;color:var(--blue);box-shadow:0 0 22px #168bce55;font-weight:800}
+h1{font-size:17px;letter-spacing:3px;margin:0}header small{color:var(--muted)}
+.hero-orb-wrap{display:flex;flex-direction:column;align-items:center;padding:18px 0 8px}
+.hero-orb{width:148px;height:148px;border-radius:50%;border:1px solid #2a83ba;background:radial-gradient(circle at 50% 42%,#164b70 0%,#0b2035 48%,#07111f 72%);box-shadow:0 0 24px #168bce44,inset 0 0 28px #168bce33;display:flex;align-items:center;justify-content:center;position:relative}
+.hero-orb:before,.hero-orb:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid #328dc4;opacity:.5}
+.hero-orb:after{inset:-17px;border-color:#1d5278;opacity:.4}
+.orb-name{font-size:18px;letter-spacing:4px;font-weight:700;color:#e5f6ff;text-shadow:0 0 14px #55c5ff}
+.wave{height:36px;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:15px}
+.wave i{display:block;width:3px;height:7px;border-radius:4px;background:#58c6ff;box-shadow:0 0 8px #2caaff}
+.is-speaking .hero-orb{animation:orbPulse 1.15s ease-in-out infinite alternate}
+.is-speaking .hero-orb:before{animation:ringPulse 1.15s ease-in-out infinite alternate}
+.is-speaking .wave i{animation:wave 680ms ease-in-out infinite alternate}
+.wave i:nth-child(2n){animation-delay:120ms}.wave i:nth-child(3n){animation-delay:240ms}.wave i:nth-child(4n){animation-delay:360ms}
+@keyframes wave{from{height:5px;opacity:.55}to{height:30px;opacity:1}}
+@keyframes orbPulse{from{box-shadow:0 0 16px #168bce44,inset 0 0 20px #168bce22}to{box-shadow:0 0 38px #39baff99,inset 0 0 34px #168bce66}}
+@keyframes ringPulse{from{transform:scale(1);opacity:.25}to{transform:scale(1.09);opacity:.85}}
+.orb-caption{font-size:11px;letter-spacing:2px;color:var(--muted);margin-top:5px}
+main{max-width:850px;margin:auto;padding:16px 14px 110px}
+.status{display:flex;gap:8px;align-items:center;color:#9bb2c8;font-size:12px;margin:4px 0 16px}.dot{width:7px;height:7px;background:#48d69a;border-radius:50%;box-shadow:0 0 10px #48d69a}
+.panel{background:linear-gradient(145deg,#10243a,#0a1726);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 12px 30px #0002}
+.panel h2{font-size:13px;letter-spacing:1.6px;color:var(--blue);margin:0 0 12px;text-transform:uppercase}
+#messages{display:flex;flex-direction:column;gap:10px;min-height:110px;max-height:42vh;overflow:auto}
+.msg{padding:11px 13px;border-radius:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#102943;border:1px solid #1d4565;align-self:flex-start;max-width:94%}.user{background:#153b59;border:1px solid #28658d;align-self:flex-end;max-width:94%}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}
+input,button,select{font:inherit}input{width:100%;background:#071522;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:13px;outline:none}
+button{border:1px solid #28618a;background:#123453;color:var(--text);border-radius:11px;padding:11px 13px;cursor:pointer}
+button.primary{background:#12649a;border-color:#2996d4}button:active{transform:scale(.98)}
+button:disabled{opacity:.45}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#scene{height:260px;background:#050d17;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+select{width:100%;padding:10px;background:#071522;border:1px solid var(--line);border-radius:10px;color:var(--text)}
+footer{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#07111ff2;border-top:1px solid var(--line);z-index:4}
+.composer{max-width:850px;margin:auto;display:flex;gap:8px}.composer input{flex:1}
+a{color:#70caff}
+@media(min-width:700px){main{padding-top:24px}.workspace{display:grid;grid-template-columns:1fr 1fr;gap:12px}.workspace .panel{margin:0}}
+
+/* Image-generation pop-up */
+.image-modal{position:fixed;inset:0;background:#020812eF;z-index:20;display:none;align-items:center;justify-content:center;padding:18px}
+.image-modal.open{display:flex}
+.image-card{width:min(100%,560px);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#102943,#081522);border:1px solid #2876a7;border-radius:20px;padding:16px;box-shadow:0 0 45px #168bce44}
+.image-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.image-head h2{margin:0;color:#78d0ff;font-size:14px;letter-spacing:1.5px}
+#imageCanvas{width:100%;aspect-ratio:4/3;display:block;background:#06101b;border:1px solid #24506f;border-radius:13px;image-rendering:auto}
+.pixel-status{display:flex;align-items:center;gap:9px;color:#8dcfff;font-size:12px;letter-spacing:1px;margin:12px 0}
+.pixel-dot{width:8px;height:8px;background:#56c8ff;border-radius:2px;box-shadow:0 0 12px #56c8ff;animation:pixelBlink .55s steps(2) infinite}
+@keyframes pixelBlink{50%{opacity:.2;transform:scale(.6)}}
+.image-modal input{margin:8px 0}
+.image-note{font-size:11px;color:#9bb2c8;line-height:1.45}
+
+</style>
+</head>
+<body>
+<header><div class="logo">U</div><div><h1>ULTRON</h1><small>PERSONAL ASSISTANT · BUILD 0.8</small></div></header>
+<main>
+<div class="status"><span class="dot"></span><span>CORE ONLINE</span><span>·</span><span id="clock">READY</span></div>
+<section class="panel" id="assistantPanel">
+<div class="hero-orb-wrap">
+  <div class="hero-orb"><span class="orb-name">ULTRON</span></div>
+  <div class="wave" id="voiceWave" aria-label="Voice activity indicator"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="orb-caption" id="orbCaption">STANDING BY</div>
+</div>
+<h2>Command interface</h2>
+<div id="messages" aria-live="polite">
+<div class="msg bot">Hello. I am Ultron. The local interface is ready. Connect the AI brain below to send questions to the AI service. Type <b>help</b> to see the available controls.</div>
+</div>
+<div class="tools">
+<button id="speakLast">Speak last reply</button><button id="stopVoice">Stop voice</button><button id="clearChat">Clear chat</button><button id="openImage">Image studio</button>
+</div>
+<p class="small">Voice input: tap the message field and use the microphone on the iPhone keyboard for dictation. Safari on iPhone does not reliably expose continuous background listening to web apps.</p>
+</section>
+<div class="workspace">
+<section class="panel">
+<h2>Internet research</h2>
+<div class="row"><input id="searchQuery" placeholder="Search a topic…"><button class="primary" id="searchBtn">Search</button></div>
+<div id="searchResults" class="small" style="margin-top:12px">Searches Wikipedia's public API. This is a basic research connector, not unrestricted web browsing.</div>
+</section>
+<section class="panel">
+<h2>3D workshop</h2>
+<div id="scene"></div>
+        <p id="loadStatus" class="small" role="status">Loading 3D workshop…</p>
+<div class="grid">
+<div><label for="shape">Shape</label><select id="shape"><option value="box">Box</option><option value="sphere">Sphere</option><option value="cylinder">Cylinder</option><option value="torus">Torus</option></select></div>
+<div><label for="size">Size</label><select id="size"><option value="1">1 unit</option><option value="2">2 units</option><option value="3">3 units</option></select></div>
+</div>
+<div class="tools"><button class="primary" id="makeShape">Create model</button><button id="exportStl">Export STL</button></div>
+<div class="tools"><button id="addPart">Add part</button><button id="isolatePart">Isolate selected</button><button id="showParts">Show all</button><button id="hidePart">Hide selected</button><button id="removePart">Delete selected</button><button id="exportPart">Export selected</button></div>
+<div class="tools"><button id="moveXNeg">X −</button><button id="moveXPos">X +</button><button id="moveYNeg">Y −</button><button id="moveYPos">Y +</button><button id="rotatePart">Rotate 15°</button><button id="scaleDown">Scale −</button><button id="scaleUp">Scale +</button></div>
+
+<label>Model parts · tap a part in the list or select it in the 3D view</label>
+<div id="partsList" class="small" style="display:grid;gap:6px"></div>
+<p class="small" id="partStatus">No part selected.</p>
+
+<p class="small">This first workshop creates simple editable geometric prototypes and exports STL meshes. It is not yet an engineering-certified blueprint or AI sculptor.</p>
+</section>
+</div>
+<section class="panel">
+<h2>Voice personality</h2>
+<label for="voiceSelect">Spoken voice</label><select id="voiceSelect"><option value="en-GB">English (United Kingdom)</option></select>
+<label for="rate">Speaking speed</label><input id="rate" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
+<p class="small">Available voices depend on the voices installed on your iPhone. Choose a British English voice in iOS settings if one is available.</p>
+</section>
+<section class="panel">
+<h2>Memory</h2>
+<p class="small">Ultron can save a short local note on this device. It stays in this browser's storage and is not synced.</p>
+<div class="row"><input id="memoryInput" placeholder="Remember that I prefer…"><button id="saveMemory">Save</button></div>
+<p id="memoryStatus" class="small"></p>
+</section>
+<section class="panel">
+<h2>AI brain connection</h2>
+<p class="small">Connect Ultron to its secure AI service. Paste the Worker chat address ending in <b>/api/chat</b>, then save. Your API key stays on the server and is never placed in this page.</p>
+<label for="aiApiUrl">AI service URL</label>
+<div class="row"><input id="aiApiUrl" type="url" placeholder="https://your-worker.workers.dev/api/chat" autocomplete="url"><button id="saveAiSettings" class="primary">Save</button></div>
+<p id="aiStatus" class="small" role="status">AI brain not connected.</p>
+</section>
+</main>
+
+<div class="image-modal" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageTitle">
+  <div class="image-card">
+    <div class="image-head"><h2 id="imageTitle">ULTRON · VISUAL SYNTHESIS</h2><button id="closeImage" aria-label="Close image preview">Close ✕</button></div>
+    <label for="imageApiUrl">Secure image service URL</label>
+    <div class="row"><input id="imageApiUrl" type="url" placeholder="https://your-worker.workers.dev/api/generate" autocomplete="url"><button id="saveImageSettings">Save URL</button></div>
+    <label for="imagePrompt">Image request</label>
+    <input id="imagePrompt" placeholder="Describe the picture you want Ultron to create…">
+    <canvas id="imageCanvas" width="640" height="480"></canvas>
+    <div class="pixel-status"><span class="pixel-dot"></span><span id="pixelStatus">AWAITING IMAGE REQUEST</span></div>
+    <div class="tools"><button class="primary" id="runImageDemo">Generate image</button><button id="saveImagePreview">Save image</button></div>
+    <p class="image-note">Image generation uses the separate secure image endpoint. It must be deployed and configured before this feature can work. API usage may be billed separately.</p>
+  </div>
+</div>
+
+<footer><div class="composer"><input id="command" placeholder="Tell Ultron what to do…" autocomplete="off"><button class="primary" id="send">Send</button></div></footer>
+<script>
+window.addEventListener('error', function(event) {
+  const status = document.getElementById('loadStatus');
+  if (status) status.textContent = 'Ultron script error: ' + (event.message || 'unknown error');
+});
+window.addEventListener('unhandledrejection', function(event) {
+  const status = document.getElementById('loadStatus');
+  if (status) status.textContent = 'Ultron loading error: ' + (event.reason?.message || event.reason || 'unknown error');
+});
+</script>
+
+<script>
+/* Independent chat sender: works even if the 3D/app script fails later. */
+(function () {
+  const sendButton = document.getElementById('send');
+  const commandInput = document.getElementById('command');
+  const messageList = document.getElementById('messages');
+  const aiUrlInput = document.getElementById('aiApiUrl');
+  const aiStatus = document.getElementById('aiStatus');
+  if (!sendButton || !commandInput || !messageList) return;
+
+  function addBubble(text, kind) {
+    const bubble = document.createElement('div');
+    bubble.className = 'msg ' + kind;
+    bubble.textContent = text;
+    messageList.appendChild(bubble);
+    messageList.scrollTop = messageList.scrollHeight;
+    return bubble;
+  }
+  function storedUrl() {
+    try { return window.localStorage.getItem('ultron-ai-service-url') || ''; }
+    catch (_) { return ''; }
+  }
+  async function sendMessage() {
+    const message = commandInput.value.trim();
+    if (!message || sendButton.disabled) return;
+    commandInput.value = '';
+    addBubble(message, 'user');
+
+    const endpoint = (aiUrlInput && aiUrlInput.value.trim()) || storedUrl();
+    if (!endpoint) {
+      addBubble('Your message was received, but the AI brain is not connected yet. Add your Cloudflare Worker URL in the AI brain connection section. It must end in /api/chat, then tap Save.', 'bot');
+      if (aiStatus) aiStatus.textContent = 'AI brain not connected — enter the /api/chat URL below.';
+      return;
+    }
+    if (!/^https:\/\/[^ ]+\/api\/chat\/?$/.test(endpoint)) {
+      addBubble('The AI service address is not valid. It must be an HTTPS address ending in /api/chat.', 'bot');
+      return;
+    }
+
+    sendButton.disabled = true;
+    const oldLabel = sendButton.textContent;
+    sendButton.textContent = '…';
+    const waiting = addBubble('Sending your message to Ultron…', 'bot');
+    if (aiStatus) aiStatus.textContent = 'Connecting to AI…';
+    try {
+      let previousId = '';
+      try { previousId = window.localStorage.getItem('ultron-ai-previous-response') || ''; } catch (_) {}
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, previous_response_id: previousId })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || ('Server returned HTTP ' + response.status));
+      if (!result.reply) throw new Error('The AI server returned an empty reply.');
+      waiting.textContent = result.reply;
+      if (result.response_id) {
+        try { window.localStorage.setItem('ultron-ai-previous-response', result.response_id); } catch (_) {}
+      }
+      if (aiStatus) aiStatus.textContent = 'AI brain connected.';
+    } catch (error) {
+      waiting.textContent = 'I received your message, but could not reach the AI: ' + (error.message || 'connection failed') + '. Check that the Worker is deployed, its API key is configured, and the URL is correct.';
+      if (aiStatus) aiStatus.textContent = 'AI connection failed — see the chat message for details.';
+    } finally {
+      sendButton.disabled = false;
+      sendButton.textContent = oldLabel;
+      commandInput.focus();
+      messageList.scrollTop = messageList.scrollHeight;
+    }
+  }
+
+  sendButton.addEventListener('click', sendMessage);
+  commandInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+})();
+</script>
+
+<script>
+let THREE = null;
+let STLExporter = null;
+const $=id=>document.getElementById(id);
+const messages=$('messages');
+let lastReply="I am Ultron. How may I assist?";
+const AI_URL_KEY='ultron-ai-service-url';
+let previousResponseId=localStorage.getItem('ultron-ai-previous-response')||'';
+$('aiApiUrl').value=localStorage.getItem(AI_URL_KEY)||'';
+$('saveAiSettings').onclick=()=>{const url=$('aiApiUrl').value.trim();if(!/^https:\/\/[^ ]+\/api\/chat\/?$/.test(url)){$('aiStatus').textContent='Enter a valid HTTPS URL ending in /api/chat.';return;}localStorage.setItem(AI_URL_KEY,url);$('aiStatus').textContent='AI service address saved. Send a message to test it.';};
+async function askAI(message){
+  const endpoint=$('aiApiUrl').value.trim()||localStorage.getItem(AI_URL_KEY)||'';
+  if(!endpoint){reply('My AI brain is not connected yet. Add your secure AI service URL in the AI brain connection section, then save it.');return;}
+  const send=$('send');send.disabled=true;send.textContent='…';setVoiceState('thinking');
+  const waiting=document.createElement('div');waiting.className='msg bot';waiting.textContent='Thinking…';messages.appendChild(waiting);messages.scrollTop=messages.scrollHeight;
+  try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,previous_response_id:previousResponseId})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||('AI service returned HTTP '+response.status));if(!data.reply)throw new Error('The AI service returned an empty reply.');waiting.textContent=data.reply;lastReply=data.reply;if(data.response_id){previousResponseId=data.response_id;localStorage.setItem('ultron-ai-previous-response',previousResponseId);} $('aiStatus').textContent='AI brain connected.';}
+  catch(error){waiting.textContent='I could not reach the AI service: '+(error.message||'Unknown connection error');$('aiStatus').textContent='AI connection error. Check the Worker URL and server setup.';}
+  finally{send.disabled=false;send.textContent='Send';setVoiceState('idle');messages.scrollTop=messages.scrollHeight;}
+}
+function addMessage(text,who='bot'){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;messages.appendChild(d);messages.scrollTop=messages.scrollHeight;if(who==='bot')lastReply=text;}
+function setVoiceState(state){const panel=$('assistantPanel');panel.classList.toggle('is-speaking',state==='speaking');$('orbCaption').textContent=state==='speaking'?'ULTRON IS SPEAKING':state==='thinking'?'PROCESSING REQUEST':'STANDING BY';}
+function speak(text){if(!('speechSynthesis' in window)){addMessage('Speech synthesis is not available in this browser.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=Number($('rate').value);const vs=speechSynthesis.getVoices();const british=vs.find(v=>/^en-GB/i.test(v.lang)&&/Daniel|Oliver|Arthur|male/i.test(v.name))||vs.find(v=>/^en-GB/i.test(v.lang));if(british)u.voice=british;u.onstart=()=>setVoiceState('speaking');u.onend=()=>setVoiceState('idle');u.onerror=()=>setVoiceState('idle');setVoiceState('speaking');speechSynthesis.speak(u);}
+$('speakLast').onclick=()=>speak(lastReply);$('stopVoice').onclick=()=>{speechSynthesis.cancel();setVoiceState('idle');};$('clearChat').onclick=()=>{messages.innerHTML='';addMessage('Conversation cleared. Local memory notes are unchanged.');};
+function reply(text){addMessage(text); }
+function handleCommand(raw){const q=raw.trim();if(!q)return;addMessage(q,'user');const s=q.toLowerCase();
+if(s==='help'||s.includes('what can you do')){reply('In build 0.1 I can: search Wikipedia, create basic 3D primitives, export an STL file, speak replies aloud, and save a local memory note. I cannot yet reason like a large language model or control other iPhone apps.');return;}
+if(s.startsWith('search ')){ $('searchQuery').value=q.slice(7);doSearch();return;}
+if(s.includes('add part')||s.includes('add a part')){const types=['sphere','cylinder','torus','box'];const t=types.find(x=>s.includes(x))||'box';$('shape').value=t;addPart(t);reply('Added a separate '+t+' component. Select it from the parts list or tap it in the 3D view.');return;}if(s.includes('create')||s.includes('make')){const types=['sphere','cylinder','torus','box'];const t=types.find(x=>s.includes(x))||'box';$('shape').value=t;makeShape();reply('Created a '+t+' prototype in the 3D workshop. You can rotate it and export it as an STL file.');return;}
+if(s.includes('time')){reply('The current time on your device is '+new Date().toLocaleTimeString()+'.');return;}
+if(s.startsWith('generate image')||s.startsWith('create image')||s.startsWith('draw ')){const prompt=q.replace(/^(generate image|create image|draw)\s*/i,'');openImageStudio(prompt);reply('Opening the image studio. I will send your image description to the connected AI image model.');return;}
+if(s.includes('remember')){const note=q.replace(/remember( that)?/i,'').trim();if(note){localStorage.setItem('ultron-memory',note);$('memoryStatus').textContent='Saved: '+note;reply('I have saved that note locally on this device.');}else reply('Tell me what you would like me to remember.');return;}
+askAI(q);
+}
+async function doSearch(){const q=$('searchQuery').value.trim();if(!q)return;$('searchResults').textContent='Searching…';try{const url='https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=5';const r=await fetch(url);if(!r.ok)throw Error('Search request failed');const data=await r.json();const hits=data.query.search;$('searchResults').innerHTML='';if(!hits.length){$('searchResults').textContent='No Wikipedia results found.';return;}for(const h of hits){const p=document.createElement('p');const a=document.createElement('a');a.href='https://en.wikipedia.org/?curid='+h.pageid;a.target='_blank';a.rel='noopener';a.textContent=h.title;p.appendChild(a);const sn=document.createElement('div');sn.textContent=h.snippet.replace(/<[^>]*>/g,'')+'…';sn.className='small';p.appendChild(sn);$('searchResults').appendChild(p);}}catch(e){$('searchResults').textContent='Could not reach the search service. Check your internet connection and try again.';}}
+$('searchBtn').onclick=doSearch;
+let scene,camera,renderer,mesh,group,parts=[],selectedPart=null,partCounter=0,raycaster,mouse;
+const host=$('scene');
+function init3d(){scene=new THREE.Scene();scene.background=new THREE.Color(0x050d17);camera=new THREE.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.1,100);camera.position.set(3,3,6);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(host.clientWidth,host.clientHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(renderer.domElement);scene.add(new THREE.AmbientLight(0xffffff,.75));const light=new THREE.DirectionalLight(0x75caff,2);light.position.set(3,5,4);scene.add(light);group=new THREE.Group();scene.add(group);scene.add(new THREE.GridHelper(8,16,0x245477,0x153047));raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',pickPart);makeShape();animate();}
+function geometryFor(type,n){switch(type){case'sphere':return new THREE.SphereGeometry(n/1.5,32,24);case'cylinder':return new THREE.CylinderGeometry(n/2,n/2,n,32);case'torus':return new THREE.TorusGeometry(n/2.5,n/8,16,64);default:return new THREE.BoxGeometry(n,n,n);}}
+function addPart(type=$('shape').value,n=Number($('size').value)){if(!scene)return;partCounter++;const m=new THREE.Mesh(geometryFor(type,n),new THREE.MeshStandardMaterial({color:0x36a9ed,metalness:.35,roughness:.35}));m.name=type+' '+partCounter;m.userData.partId=partCounter;m.position.set(parts.length%3-1,Math.floor(parts.length/3)*.15,0);group.add(m);parts.push(m);selectPart(m);renderPartsList();}
+function makeShape(){if(!scene)return;parts.forEach(p=>{group.remove(p);p.geometry.dispose();p.material.dispose();});parts=[];selectedPart=null;partCounter=0;addPart($('shape').value,Number($('size').value));}
+function selectPart(part){if(selectedPart&&selectedPart.material&&selectedPart.material.emissive)selectedPart.material.emissive.setHex(0x000000);selectedPart=part||null;if(selectedPart){selectedPart.material.emissive.setHex(0x124a70);$('partStatus').textContent='Selected: '+selectedPart.name;}else $('partStatus').textContent='No part selected.';renderPartsList();}
+function pickPart(ev){const r=renderer.domElement.getBoundingClientRect();mouse.x=((ev.clientX-r.left)/r.width)*2-1;mouse.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(parts.filter(p=>p.visible),false);if(hits.length)selectPart(hits[0].object);}
+function renderPartsList(){const el=$('partsList');if(!el)return;el.innerHTML='';parts.forEach(part=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:center';const b=document.createElement('button');b.textContent=(part===selectedPart?'● ':'○ ')+part.name+(part.visible?'':' (hidden)');b.style.flex='1';b.onclick=()=>selectPart(part);const vis=document.createElement('button');vis.textContent=part.visible?'Hide':'Show';vis.onclick=()=>{part.visible=!part.visible;renderPartsList();};row.append(b,vis);el.appendChild(row);});if(!parts.length)el.textContent='No parts yet.';}
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera);}
+$('makeShape').onclick=makeShape;
+$('addPart').onclick=()=>addPart();
+$('isolatePart').onclick=()=>{if(!selectedPart)return;parts.forEach(p=>p.visible=p===selectedPart);renderPartsList();};
+$('showParts').onclick=()=>{parts.forEach(p=>p.visible=true);renderPartsList();};
+$('hidePart').onclick=()=>{if(selectedPart){selectedPart.visible=false;renderPartsList();}};
+$('removePart').onclick=()=>{if(!selectedPart)return;group.remove(selectedPart);selectedPart.geometry.dispose();selectedPart.material.dispose();parts=parts.filter(p=>p!==selectedPart);selectedPart=null;renderPartsList();$('partStatus').textContent='Part deleted.';};
+const nudge=(x,y,z)=>{if(selectedPart)selectedPart.position.add(new THREE.Vector3(x,y,z));};
+$('moveXNeg').onclick=()=>nudge(-.25,0,0);$('moveXPos').onclick=()=>nudge(.25,0,0);
+$('moveYNeg').onclick=()=>nudge(0,-.25,0);$('moveYPos').onclick=()=>nudge(0,.25,0);
+$('rotatePart').onclick=()=>{if(selectedPart)selectedPart.rotation.y+=Math.PI/12;};
+$('scaleDown').onclick=()=>{if(selectedPart)selectedPart.scale.multiplyScalar(.9);};
+$('scaleUp').onclick=()=>{if(selectedPart)selectedPart.scale.multiplyScalar(1.1);};
+
+function exportMeshes(meshes,filename){if(!meshes.length)return;const temp=new THREE.Group();meshes.forEach(m=>{const clone=m.clone();clone.geometry=m.geometry.clone();clone.material=m.material.clone();clone.updateMatrix();temp.add(clone);});const data=new STLExporter().parse(temp);const blob=new Blob([data],{type:'model/stl'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('exportStl').onclick=()=>exportMeshes(parts.filter(p=>p.visible),'ultron-model.stl');
+$('exportPart').onclick=()=>{if(selectedPart)exportMeshes([selectedPart],'ultron-'+selectedPart.name.toLowerCase().replace(/\s+/g,'-')+'.stl');};
+new ResizeObserver(()=>{if(renderer){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}}).observe(host);
+async function load3DWorkshop(){
+  try{
+    const threeModule=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+    THREE=threeModule;
+    const exporterModule=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/STLExporter.js');
+    STLExporter=exporterModule.STLExporter;
+    init3d();
+    $('loadStatus').textContent='3D workshop ready. Select or add a part.';
+  }catch(e){
+    host.textContent='3D preview could not load. The command interface and AI chat remain available.';
+    $('loadStatus').textContent='3D workshop unavailable: '+(e.message||'network or browser module error');
+  }
+}
+load3DWorkshop();
+$('saveMemory').onclick=()=>{const v=$('memoryInput').value.trim();if(v){localStorage.setItem('ultron-memory',v);$('memoryStatus').textContent='Saved locally: '+v;$('memoryInput').value='';}};
+const old=localStorage.getItem('ultron-memory');if(old)$('memoryStatus').textContent='Saved note: '+old;
+$('clock').textContent=new Date().toLocaleDateString();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// Image studio: real prompt-to-image generation through a private backend.
+const imageModal=$('imageModal'), imageCanvas=$('imageCanvas'), imageCtx=imageCanvas.getContext('2d');
+let previewUrl='';
+const IMAGE_URL_KEY='ultron-image-service-url';
+$('imageApiUrl').value=localStorage.getItem(IMAGE_URL_KEY)||'';
+function openImageStudio(prompt=''){
+  imageModal.classList.add('open');
+  if(prompt)$('imagePrompt').value=prompt;
+  setTimeout(()=>$('imagePrompt').focus(),80);
+}
+$('openImage').onclick=()=>openImageStudio();
+$('closeImage').onclick=()=>imageModal.classList.remove('open');
+imageModal.addEventListener('click',e=>{if(e.target===imageModal)imageModal.classList.remove('open');});
+$('saveImageSettings').onclick=()=>{
+  const url=$('imageApiUrl').value.trim();
+  if(!/^https:\/\/[^ ]+\/api\/generate\/?$/.test(url)){
+    $('pixelStatus').textContent='ENTER A VALID HTTPS IMAGE SERVICE URL ENDING IN /api/generate';
+    return;
+  }
+  localStorage.setItem(IMAGE_URL_KEY,url);
+  $('pixelStatus').textContent='SECURE IMAGE SERVICE URL SAVED ON THIS DEVICE';
+};
+function showGeneratedImage(dataUrl){
+  const img=new Image();
+  img.onload=()=>{
+    imageCtx.clearRect(0,0,imageCanvas.width,imageCanvas.height);
+    imageCtx.fillStyle='#06101b';
+    imageCtx.fillRect(0,0,imageCanvas.width,imageCanvas.height);
+    const scale=Math.min(imageCanvas.width/img.width,imageCanvas.height/img.height);
+    const w=img.width*scale,h=img.height*scale;
+    imageCtx.drawImage(img,(imageCanvas.width-w)/2,(imageCanvas.height-h)/2,w,h);
+    previewUrl=imageCanvas.toDataURL('image/png');
+    $('pixelStatus').textContent='AI IMAGE READY';
+  };
+  img.onerror=()=>{$('pixelStatus').textContent='THE GENERATED IMAGE COULD NOT BE DISPLAYED';};
+  img.src=dataUrl;
+}
+$('runImageDemo').onclick=async()=>{
+  const prompt=$('imagePrompt').value.trim();
+  const endpoint=$('imageApiUrl').value.trim()||localStorage.getItem(IMAGE_URL_KEY)||'';
+  if(!prompt){$('pixelStatus').textContent='DESCRIBE THE IMAGE YOU WANT FIRST';return;}
+  if(!endpoint){$('pixelStatus').textContent='SET AND SAVE YOUR SECURE IMAGE SERVICE URL FIRST';return;}
+  if(!/^https:\/\/[^ ]+\/api\/generate\/?$/.test(endpoint)){
+    $('pixelStatus').textContent='IMAGE SERVICE URL MUST BE HTTPS AND END IN /api/generate';return;
+  }
+  $('runImageDemo').disabled=true;
+  $('pixelStatus').textContent='SENDING YOUR EXACT REQUEST TO THE AI IMAGE MODEL…';
+  imageCtx.clearRect(0,0,imageCanvas.width,imageCanvas.height);
+  imageCtx.fillStyle='#06101b';imageCtx.fillRect(0,0,imageCanvas.width,imageCanvas.height);
+  try{
+    const response=await fetch(endpoint,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||('Image service returned HTTP '+response.status));
+    if(!result.image)throw new Error('The image service did not return an image.');
+    showGeneratedImage('data:image/png;base64,'+result.image);
+  }catch(error){
+    $('pixelStatus').textContent='IMAGE GENERATION FAILED';
+    addMessage('I could not generate that image. '+(error.message||'Check the image service URL and try again.'));
+  }finally{
+    $('runImageDemo').disabled=false;
+  }
+};
+$('saveImagePreview').onclick=()=>{
+  if(!previewUrl){$('pixelStatus').textContent='GENERATE AN IMAGE FIRST';return;}
+  const a=document.createElement('a');a.href=previewUrl;a.download='ultron-generated-image.png';a.click();
+};
+// Route natural-language image requests into the real image-generation studio.
+
+</script>
+</body></html>
